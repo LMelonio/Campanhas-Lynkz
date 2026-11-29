@@ -140,7 +140,7 @@ Tela: `export function montar(el, ctx, params) → desmontar`. `ctx`: `perfil`, 
   "Cliente Positivado" (o bônus acabou). Estilos, tema, logo e desenhos vêm do modelo em `lib/comissoes-xlsx-pecas.js`
   (gerado; não editar à mão). Sem a base (mês fechado ou Qlik fora), vendas e conferência vão como valor;
   recibo por PJ (A4 em pé, uma página por PJ); ADP dos PJ "documentos diversos / NF" com o número da NF obrigatório,
-  gravado no mês com o valor da NF (aviso quando não bate com o valor a pagar). Textos fixos em `config.js` → `COMISSOES` (empresa pagadora e CNPJ = tomador das NF dos PJ; a loja vem de `ADP`).
+  gravado no mês com o valor da NF, que já vem preenchido com o valor a pagar (só o número se digita; um valor diferente avisa). Textos fixos em `config.js` → `COMISSOES` (empresa pagadora e CNPJ = tomador das NF dos PJ; a loja vem de `ADP`).
   Nomes de arquivo sem acento (alguns navegadores trocam por "download").
 - Banco: migração 16 (`comissionados`, `comissao_parametros`, `comissao_auditoria`), 17 (`comissao_premiacoes`,
   `comissao_ajustes`, `comissao_mes_pj`, `comissao_fechamentos`), 19 (`comissao_consultas`) e 21 (`comissao_fornecedores`,

@@ -2936,7 +2936,7 @@ teste('v3.3: comissões — contrato do mês: meta e realizado informado com mot
   afirma(!vio.length, 'acessibilidade: ' + JSON.stringify(vio));
 });
 
-teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos PJ com a NF', async ({ page }) => {
+teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos PJ com a NF (valor já preenchido)', async ({ page }) => {
   await previaOutubro(page);
   // Excel (v3.7): as quatro abas do modelo de novembro, com a base do Qlik e as tabelas do Excel.
   const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#cm-excel')]);
@@ -2960,11 +2960,13 @@ teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos
   await page.click('#cm-adp');
   await page.locator('#ap-venc').waitFor();
   igual(await page.inputValue('#ap-nf-0'), '300', 'NF gravada vem preenchida');
+  // v3.7.1: o valor da NF já vem com o valor a pagar; só o número se digita.
+  igual(await page.inputValue('#ap-nv-1'), '5.658,89', 'valor da NF da Seldiana = valor a pagar');
+  afirma(await page.locator('[data-ap-dif="1"]').isHidden(), 'sem aviso de diferença no valor que veio pronto');
   await page.click('dialog button[type="submit"]');
   afirma((await page.locator('[data-campo="ap-nf-1"] .campo-erro').innerText()).includes('número da NF'), 'NF obrigatória');
-  afirma((await page.locator('[data-campo="ap-nv-0"] .campo-erro').innerText()).includes('valor da NF'), 'valor da NF obrigatório');
+  igual(await page.locator('[data-campo="ap-nv-0"] .campo-erro, [data-campo="ap-nv-1"] .campo-erro').evaluateAll(es => es.filter(e => e.textContent.trim()).length), 0, 'valor da NF não pede digitação');
   await page.fill('#ap-nf-1', '18');
-  await page.fill('#ap-nv-1', '5.658,89');
   await page.fill('#ap-nv-0', '8.000,00');
   afirma(await page.locator('[data-ap-dif="0"]').isVisible(), 'avisa na hora que o valor da NF não bate');
   await page.click('dialog button[type="submit"]');
@@ -2992,10 +2994,7 @@ teste('v3.4: comissões — "Fechar mês" fica numa faixa própria e só chama a
   await page.locator('.cm-sem').waitFor({ state: 'detached' });
   await page.click('#cm-adp');
   await page.locator('#ap-venc').waitFor();
-  const aPagar = async i => (await page.locator(`#ap-d-${i}`).innerText()).match(/A pagar: R\$ ([\d.,]+)/)[1];
-  await page.fill('#ap-nv-0', await aPagar(0));
-  await page.fill('#ap-nf-1', '18');
-  await page.fill('#ap-nv-1', await aPagar(1));
+  await page.fill('#ap-nf-1', '18');            // só o número: o valor já vem com o valor a pagar
   const [adp] = await Promise.all([page.waitForEvent('download'), page.click('dialog button[type="submit"]')]);
   afirma(adp, 'ADP baixada');
   await page.locator('.cm-fechar-pronto').waitFor();

@@ -12,7 +12,7 @@ import { abrirDialogo, erroNoDialogo, confirmar } from '../../ui/avisos.js';
 import { campo, areaTexto, aplicarErros, ligarMascaras } from '../../ui/campos.js';
 import { s, r$, mesMinusculo, redesenhar, recalcular, ocupar } from './comum.js';
 
-const NF = ['número da NF', 'valor da NF'];
+const NF = ['número da NF'];
 
 // rotulo pode ser [antes, essencial, depois]: no celular só a parte essencial aparece (e é o nome do botão ali).
 function botao(id, ic, rotulo, ocupado, tipo = 'btn-fantasma') {
@@ -36,7 +36,7 @@ export function documentosHtml(r) {
 // O que conferir antes de fechar o mês. Cada item: { ok, texto } (o texto já diz o que falta).
 export function antesDeFechar(r) {
   const pjs = linhasAdpPj(r, comissoes.contextoDocumentos(r.mes).cadastro);
-  const semNf = pjs.filter(l => !l.nf || l.nf_valor == null).map(l => l.nome);
+  const semNf = pjs.filter(l => !l.nf_gravada).map(l => l.nome);
   const semCadastro = pjs.filter(l => l.falta.some(x => !NF.includes(x))).map(l => l.nome);
   const n = r.semCadastro.length;
   const nd = new Set((r.desativados || []).map(x => x.id)).size;
@@ -102,7 +102,7 @@ async function baixarRecibos(id = null) {
   });
 }
 
-// Diálogo da ADP dos PJ: quem entra, número e valor da NF (gravados no mês) e vencimento.
+// Diálogo da ADP dos PJ: quem entra, número da NF (o valor já vem com o valor a pagar; gravados no mês) e vencimento.
 // Mês fechado: as NF são as da cópia (não se editam; para mudar, reabra o mês).
 async function dialogoAdp() {
   const r = s.resultado;
@@ -117,7 +117,7 @@ async function dialogoAdp() {
     <p class="adp-resumo" id="ap-resumo"></p>
     <ul class="adp-lista">${linhas.map((l, i) => {
       const bloqueio = doCadastro(l);
-      const semNf = travado && (!l.nf || l.nf_valor == null);
+      const semNf = travado && !l.nf;
       const motivo = bloqueio.length ? `Falta no cadastro: ${bloqueio.join(', ')}.` : semNf ? 'Mês fechado sem a NF: reabra o mês para informar.' : '';
       return html`<li class="adp-item cm-adp-item${motivo ? ' adp-bloqueado' : ''}">
         <label class="adp-marca"><input type="checkbox" id="ap-m-${i}" data-ap-marca="${i}"${motivo ? html` disabled` : html` checked`} aria-describedby="ap-d-${i}">
@@ -127,11 +127,11 @@ async function dialogoAdp() {
           <span class="adp-motivo" data-ap-dif="${i}"${l.diferenca ? '' : html` hidden`}>${icone('alerta')}Valor da NF diferente do valor a pagar.</span></p>
         ${motivo ? '' : html`<div class="cm-duas cm-nf">
           ${campo({ id: `ap-nf-${i}`, rotulo: 'Número da NF', valor: l.nf, obrigatorio: true, atributos: { maxlength: 20, autocomplete: 'off', inputmode: 'numeric', ...(travado ? { readonly: true } : {}) } })}
-          ${campo({ id: `ap-nv-${i}`, rotulo: 'Valor da NF', valor: valorCampo(l.nf_valor), obrigatorio: true, mascara: 'valor', atributos: travado ? { readonly: true } : {} })}
+          ${campo({ id: `ap-nv-${i}`, rotulo: 'Valor da NF', valor: valorCampo(l.nf_valor), obrigatorio: true, mascara: 'valor', dica: 'Já vem com o valor a pagar.', atributos: travado ? { readonly: true } : {} })}
         </div>`}
       </li>`;
     })}</ul>
-    <p class="campo-dica adp-nota">${travado ? 'Mês fechado: as notas são as gravadas no fechamento.' : 'Número e valor da nota ficam gravados no mês. Representante com dado faltando no cadastro não entra: complete em Comissionados.'}</p>`;
+    <p class="campo-dica adp-nota">${travado ? 'Mês fechado: as notas são as gravadas no fechamento.' : 'Digite o número de cada nota; o valor já vem com o valor a pagar (mude só se a nota vier diferente). Ficam gravados no mês. Representante com dado faltando no cadastro não entra: complete em Cadastro.'}</p>`;
   const resumo = () => {
     const sel = linhas.filter((l, i) => marcada(i));
     pintar($('#ap-resumo', dlg), `${sel.length} de ${linhas.length} representantes, ${r$(totalLinhas(sel))}`);

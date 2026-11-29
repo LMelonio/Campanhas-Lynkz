@@ -62,21 +62,23 @@ export function recibosDoMes(resultado, cadastro) {
 
 // ---------- ADP dos PJ (documentos diversos / NF) ----------
 // Uma linha por PJ com valor a pagar. nfs: { [comissionado_id]: { numero, valor } } (digitado na hora; vence o gravado).
-// → [{ id, nome, fornecedor, cnpj, nf, nf_valor, diferenca, valor, observacao, favorecido, chave, banco, falta: [] }]
-// diferenca: o valor da NF não bate com o valor a pagar (só avisa; quem gera decide).
+// → [{ id, nome, fornecedor, cnpj, nf, nf_valor, nf_gravada, diferenca, valor, observacao, favorecido, chave, banco, falta: [] }]
+// O valor da NF já vem com o valor a pagar (v3.7.1): só o número da nota se digita. Um valor gravado ou
+// digitado diferente continua valendo e avisa (diferenca); quem gera decide.
+// nf_gravada: número e valor já gravados no mês (a ADP foi gerada com eles).
 export function linhasAdpPj(resultado, cadastro, { nfs = {}, observacaoPadrao = '' } = {}) {
   return recibosDoMes(resultado, cadastro).map(({ linha: l, cadastro: c, falta }) => {
     const nf = String(nfs[l.id]?.numero ?? l.nf_numero ?? '').trim();
-    const nfValor = nfs[l.id]?.valor ?? l.nf_valor ?? null;
+    const informado = nfs[l.id]?.valor ?? l.nf_valor ?? null;
+    const nfValor = informado ?? l.valor_pagar;
     const faltando = [...falta];
-    if (nfValor == null) faltando.unshift('valor da NF');
     if (!nf) faltando.unshift('número da NF');
     return {
       id: l.id, nome: l.nome,
       fornecedor: String(c.pj_razao_social || l.nome).toUpperCase(),
       cnpj: documentoFormatado(c.pj_documento),
-      nf, nf_valor: nfValor == null ? null : arred(nfValor), valor: l.valor_pagar,
-      diferenca: nfValor != null && centavos(nfValor) !== centavos(l.valor_pagar),
+      nf, nf_valor: arred(nfValor), nf_gravada: !!(l.nf_numero && l.nf_valor != null), valor: l.valor_pagar,
+      diferenca: centavos(nfValor) !== centavos(l.valor_pagar),
       observacao: c.adp_observacao || observacaoPadrao,
       favorecido: String(c.pj_razao_social || l.nome).toUpperCase(),
       chave: c.pj_pix || '', banco: String(c.pj_banco || '').toUpperCase(),

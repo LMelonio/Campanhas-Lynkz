@@ -109,14 +109,17 @@ test('PJ (v3.6): dados de pagamento obrigatórios, CPF e CNPJ pelos dígitos ver
   assert.deepEqual(pendenciasPj({ ...ALEX, pj_banco: '  ' }), ['banco']);
 });
 
-test('ADP dos PJ: número e valor da NF, digitados vencem os gravados, pendências do cadastro', () => {
+test('ADP dos PJ: valor da NF vem do valor a pagar, digitados vencem os gravados, pendências do cadastro', () => {
   const r = apurar();
   const ls = linhasAdpPj(r, [ALEX, RAYANE, SEM_DADOS]);
   assert.equal(ls.length, 2);
   assert.deepEqual([ls[0].fornecedor, ls[0].cnpj, ls[0].nf, ls[0].nf_valor, ls[0].banco, ls[0].falta], ['ALEX REPRESENTACOES', '26.923.986/0001-65', '300', 8704.77, 'NUBANK', []]);
   assert.equal(ls[0].diferenca, true, 'NF de R$ 8.704,77 e valor a pagar de R$ 8.604,77');
   assert.ok(ls[0].observacao.includes('interior do Maranhão'));
-  assert.deepEqual(ls[1].falta, ['número da NF', 'valor da NF', 'razão social', 'CNPJ', 'chave PIX', 'banco']);
+  assert.deepEqual(ls[1].falta, ['número da NF', 'razão social', 'CNPJ', 'chave PIX', 'banco']);
+  // v3.7.1: sem valor gravado, o valor da NF já vem com o valor a pagar; só o número se digita.
+  assert.deepEqual([ls[1].nf_valor, ls[1].diferenca, ls[1].nf_gravada], [ls[1].valor, false, false]);
+  assert.equal(ls[0].nf_gravada, true, 'Alex: número e valor gravados no mês');
   const digitada = linhasAdpPj(r, [ALEX, RAYANE, SEM_DADOS], { nfs: { 5: { numero: '301', valor: 8604.77 }, 9: { numero: '7', valor: 40 } } });
   assert.deepEqual(digitada.map(l => [l.nf, l.diferenca]), [['301', false], ['7', true]]);
   assert.equal(totalLinhas(ls), 8654.77);
