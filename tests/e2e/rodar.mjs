@@ -52,6 +52,17 @@ const BASE = `http://127.0.0.1:${servidor.address().port}`;
 // ---------- mini-harness ----------
 const testes = [];
 const teste = (nome, fn, opcoes = {}) => testes.push({ nome, fn, opcoes });
+// Módulos que app.js importa direto (e os que eles importam): o que a abertura carrega.
+function modulosIniciais() {
+  const visto = new Set();
+  const visitar = arq => {
+    if (visto.has(arq)) return;
+    visto.add(arq);
+    for (const m of fs.readFileSync(arq, 'utf8').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]/gm)) visitar(path.resolve(path.dirname(arq), m[1]));
+  };
+  visitar(path.join(RAIZ, 'js', 'app.js'));
+  return [...visto].map(f => path.relative(RAIZ, f).split(path.sep).join('/'));
+}
 class Falha extends Error {}
 const afirma = (cond, msg) => { if (!cond) throw new Falha(msg); };
 const igual = (a, b, msg) => afirma(a === b, `${msg} — esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`);
@@ -1305,8 +1316,10 @@ teste('lote S: sem CDN de terceiros, CSP fechada no Supabase do config e service
   const codigo = listar(path.join(RAIZ, 'js')).map(f => fs.readFileSync(f, 'utf8')).join('\n') + fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
   afirma(!/https:\/\/(esm\.sh|cdn\.|unpkg|jsdelivr)/.test(codigo), 'nenhum script de CDN no app');
   const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
-  const faltam = listar(path.join(RAIZ, 'js')).map(f => path.relative(RAIZ, f).split(path.sep).join('/')).filter(m => !sw.includes(`'${m}'`));
-  afirma(!faltam.length, 'módulo fora do ARQUIVOS do sw.js: ' + faltam.join(', '));
+  const faltam = modulosIniciais().filter(m => !sw.includes(`'${m}'`));
+  afirma(!faltam.length, 'módulo da abertura fora do ARQUIVOS do sw.js: ' + faltam.join(', '));
+  const inexistentes = [...sw.matchAll(/'(js\/[^']+)'/g)].map(m => m[1]).filter(m => !fs.existsSync(path.join(RAIZ, m)));
+  afirma(!inexistentes.length, 'ARQUIVOS com módulo que não existe: ' + inexistentes.join(', '));
   igual(sw.match(/const VERSAO = '([^']+)'/)[1], fs.readFileSync(path.join(RAIZ, 'config.js'), 'utf8').match(/VERSAO: "([^"]+)"/)[1], 'VERSAO igual no sw.js e no config.js');
   igual(fs.readFileSync(path.join(RAIZ, 'js', 'app.js'), 'utf8').match(/VERSAO_APP = '([^']+)'/)[1], sw.match(/const VERSAO = '([^']+)'/)[1], 'VERSAO_APP do app.js igual à do sw.js e do config.js');
   await abrir(page);
@@ -1370,15 +1383,14 @@ teste('v3.5: CSP de verdade (sem unsafe-inline): a régua de custo desenha e nen
   erros.length = 0;
 });
 
-teste('lote G: todo módulo de public/js tem modulepreload no index.html', async ({ page }) => {
+teste('lote G: modulepreload só para os módulos da abertura; as outras telas carregam depois', async ({ page }) => {
   const index = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
-  const listar = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
-    e.isDirectory() ? listar(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
-  const modulos = listar(path.join(RAIZ, 'js')).map(f => path.relative(RAIZ, f).split(path.sep).join('/'));
+  const modulos = modulosIniciais();
   const faltam = modulos.filter(m => !index.includes(`<link rel="modulepreload" href="${m}">`));
   afirma(!faltam.length, 'sem modulepreload (acrescente no index.html): ' + faltam.join(', '));
   const sobram = [...index.matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]).filter(h => !modulos.includes(h));
-  afirma(!sobram.length, 'modulepreload de arquivo que não existe: ' + sobram.join(', '));
+  afirma(!sobram.length, 'modulepreload de módulo que a abertura não usa: ' + sobram.join(', '));
+  afirma(!modulos.includes('js/lib/comissoes-xlsx-pecas.js') && !modulos.includes('js/telas/comissoes/index.js'), 'Comissões fora da abertura');
   const url = fs.readFileSync(path.join(RAIZ, 'config.js'), 'utf8').match(/SUPABASE_URL:\s*"([^"]+)"/)[1];
   afirma(index.includes(`<link rel="preconnect" href="${url}" crossorigin>`), 'preconnect do Supabase igual ao config.js');
   await abrir(page);                       // e o app abre normalmente com os preloads
@@ -2936,17 +2948,19 @@ teste('v3.3: comissões — contrato do mês: meta e realizado informado com mot
   afirma(!vio.length, 'acessibilidade: ' + JSON.stringify(vio));
 });
 
-teste('v3.3: comissões — Excel no formato de outubro, recibos e ADP dos PJ com a NF', async ({ page }) => {
+teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos PJ com a NF (valor já preenchido)', async ({ page }) => {
   await previaOutubro(page);
-  // Excel: quatro abas, com a base do Qlik.
+  // Excel (v3.7): as quatro abas do modelo de novembro, com a base do Qlik e as tabelas do Excel.
   const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#cm-excel')]);
   igual(xl.suggestedFilename(), 'Comissoes Lynkz - Outubro 2026.xlsx', 'nome do Excel');
   if (XLSX_LER) {
     const wb = XLSX_LER.read(fs.readFileSync(await xl.path()));
-    igual(wb.SheetNames.join('|'), 'Campanha mensal|Ajustes|Contrato de Resultado - Mês|Análise de comissões|Base Qlik 26 - 25', 'abas da planilha de outubro e a de ajustes');
-    const an = XLSX_LER.utils.sheet_to_json(wb.Sheets['Análise de comissões'], { header: 1 });
-    afirma(an.some(l => l[2] === 'Seldiana' && Math.abs(l[16] - 5658.89) < 0.001), 'Seldiana com o total da tela');
-    afirma(String(wb.Sheets['Análise de comissões'].K5?.f || '').startsWith('ROUND('), 'comissão com fórmula');
+    igual(wb.SheetNames.join('|'), 'Campanha mensal|Contrato de Resultado - Mês|Análise de comissões|Base Qlik 26 - 25', 'abas do modelo (sem Novos Clientes)');
+    const ws = wb.Sheets['Análise de comissões'];
+    const an = XLSX_LER.utils.sheet_to_json(ws, { header: 1 });
+    afirma(an.some(l => /SELDIANA/i.test(String(l[4])) && l[5] === 'PJ' && Math.abs(l[16] - 5658.89) < 0.01), 'Seldiana com o total da tela');
+    afirma(String(ws.G1?.v) === '6610', 'G1 = código do Farelo');
+    afirma(String(ws.I4?.f || '').startsWith('SUMIFS(TabelaQlik[Receita (- dev.)]'), 'venda com fórmula na base: ' + ws.I4?.f);
   }
   // Recibos: um PDF com uma página por PJ com valor a pagar.
   const [rc] = await Promise.all([page.waitForEvent('download'), page.click('#cm-recibos')]);
@@ -2958,11 +2972,17 @@ teste('v3.3: comissões — Excel no formato de outubro, recibos e ADP dos PJ co
   await page.click('#cm-adp');
   await page.locator('#ap-venc').waitFor();
   igual(await page.inputValue('#ap-nf-0'), '300', 'NF gravada vem preenchida');
+  // v3.7.1: o valor da NF já vem com o valor a pagar; só o número se digita.
+  igual(await page.inputValue('#ap-nv-1'), '5.658,89', 'valor da NF da Seldiana = valor a pagar');
+  afirma(await page.locator('[data-ap-dif="1"]').isHidden(), 'sem aviso de diferença no valor que veio pronto');
+  igual((await page.locator('[data-ap-fixo-valor="1"]').innerText()).trim(), 'R$ 5.658,89', 'valor da NF aparece pronto, sem campo');
+  afirma(await page.locator('#ap-nv-1').isHidden(), 'campo do valor fechado até clicar no lápis');
   await page.click('dialog button[type="submit"]');
   afirma((await page.locator('[data-campo="ap-nf-1"] .campo-erro').innerText()).includes('número da NF'), 'NF obrigatória');
-  afirma((await page.locator('[data-campo="ap-nv-0"] .campo-erro').innerText()).includes('valor da NF'), 'valor da NF obrigatório');
+  igual(await page.locator('[data-campo="ap-nv-0"] .campo-erro, [data-campo="ap-nv-1"] .campo-erro').evaluateAll(es => es.filter(e => e.textContent.trim()).length), 0, 'valor da NF não pede digitação');
   await page.fill('#ap-nf-1', '18');
-  await page.fill('#ap-nv-1', '5.658,89');
+  await page.click('[data-ap-editar="0"]');
+  afirma(await page.locator('#ap-nv-0').isVisible(), 'lápis abre o campo do valor');
   await page.fill('#ap-nv-0', '8.000,00');
   afirma(await page.locator('[data-ap-dif="0"]').isVisible(), 'avisa na hora que o valor da NF não bate');
   await page.click('dialog button[type="submit"]');
@@ -2990,11 +3010,12 @@ teste('v3.4: comissões — "Fechar mês" fica numa faixa própria e só chama a
   await page.locator('.cm-sem').waitFor({ state: 'detached' });
   await page.click('#cm-adp');
   await page.locator('#ap-venc').waitFor();
-  const aPagar = async i => (await page.locator(`#ap-d-${i}`).innerText()).match(/A pagar: R\$ ([\d.,]+)/)[1];
-  await page.fill('#ap-nv-0', await aPagar(0));
-  await page.fill('#ap-nf-1', '18');
-  await page.fill('#ap-nv-1', await aPagar(1));
-  const [adp] = await Promise.all([page.waitForEvent('download'), page.click('dialog button[type="submit"]')]);
+  await page.fill('#ap-nf-1', '18');            // só o número: o valor já vem com o valor a pagar
+  await page.click('dialog button[type="submit"]');
+  const certeza = page.locator('dialog', { hasText: 'Tem certeza que quer gerar a ADP?' });
+  await certeza.waitFor();
+  afirma((await certeza.innerText()).includes('2 notas'), 'confirmação diz quantas notas');
+  const [adp] = await Promise.all([page.waitForEvent('download'), certeza.locator('button[type="submit"]').click()]);
   afirma(adp, 'ADP baixada');
   await page.locator('.cm-fechar-pronto').waitFor();
   t = await faixa.innerText();

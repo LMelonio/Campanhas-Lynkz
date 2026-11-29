@@ -156,7 +156,7 @@ function cartao(l, pj) {
         <span class="cm-cartao-linha"><span class="cm-ver-conta">Ver conta</span>${[l.regime === 'TELEVENDAS' ? 'Televendas' : '', ...partes].filter(Boolean).join(' · ') || 'Sem comissão no mês'}</span>
       </summary>
       <dl class="cm-conta">
-        ${linha('Regime', regimeTxt(l))}
+        ${linha('Regra', regimeTxt(l))}
         ${linha('Venda principal', r$(l.venda_principal))}
         ${secundariosDaLinha(l).filter(x => x.venda).map(x => linha(x.nome, r$(x.venda)))}
         ${l.venda_outros ? linha('Outros', r$(l.venda_outros)) : ''}

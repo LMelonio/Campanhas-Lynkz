@@ -65,7 +65,7 @@ const vazioMes = () => ({ premiacoes: [], ajustes: [], mesPj: [], fechamento: nu
 const doMesOuNovo = mes => doMes.get(mes) || doMes.set(mes, vazioMes()).get(mes);
 // Consulta gravada (migração 19) no formato da resposta do Qlik.
 const daConsultaGravada = c => (c?.dados?.apuracao ? { ...c.dados, consultado_em: c.consultado_em, gravada: true } : null);
-// Tabela da migração 19 ainda não criada: o app segue como antes (consulta só na memória).
+// Sem a tabela da migração 19, a consulta fica só na memória.
 const semTabela = e => ['PGRST205', '42P01'].includes(e?.code);
 async function postarQlik(corpo, sinal) {
   const { data } = await sb.auth.getSession();
@@ -188,7 +188,7 @@ export const comissoes = {
 
   async salvar(dados, id = null) {
     const campos = camposComissionado(dados);
-    // pct_farelo é obsoleto desde a 21, mas é obrigatório no banco e o rollback lê dele: grava o % efetivo do Farelo.
+    // pct_farelo (legado) é obrigatório no banco e o rollback da 21 lê dele: grava o % efetivo do Farelo.
     if (fornecedores != null && !('pct_farelo' in dados)) campos.pct_farelo = this.pctFareloEfetivo({ ...(lista || []).find(x => x.id === id), ...dados, id });
     const linha = lerComissionado(exigir(id == null
       ? await sb.from('comissionados').insert(campos).select('*').single()
@@ -197,7 +197,7 @@ export const comissoes = {
     return linha;
   },
 
-  // % do Farelo de uma pessoa (exceção, senão o padrão do regime): vai para a coluna obsoleta pct_farelo.
+  // % do Farelo de uma pessoa (exceção, senão o padrão do regime): vai para a coluna legada pct_farelo.
   pctFareloEfetivo(c) {
     const p = this.parametros();
     const f = this.fornecedores().find(x => x.codigo === p.cod_farelo && x.grupo === 'secundario');
@@ -279,7 +279,7 @@ export const comissoes = {
     return cadastroDaCopia(this.fechamento(mes).dados.cadastro.map(lerComissionado), lista || []).sort(porNome);
   },
   // Regras de fornecedor e exceções do mês: as de hoje; no mês reaberto, as da cópia do fechamento
-  // (cópia de antes da 3.6: o Farelo dos parâmetros e o pct_farelo do cadastro copiados).
+  // (cópia sem regras gravadas: o Farelo dos parâmetros e o pct_farelo do cadastro copiados).
   calculoDoMes(mes) {
     if (this.usaCadastroDaCopia(mes)) {
       const d = this.fechamento(mes).dados;

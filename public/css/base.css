@@ -1,9 +1,5 @@
-/* ============================================================
-   BASE — reset e casca responsiva.
-   < 900 px: barra superior fixa, barra inferior com 5 itens e menu
-             lateral deslizante.
-   ≥ 900 px: menu lateral fixo, sem barra inferior.
-   ============================================================ */
+/* Reset e casca responsiva. < 900 px: barra superior fixa, barra inferior com 5 itens e menu lateral
+   deslizante. ≥ 900 px: menu lateral fixo, sem barra inferior. */
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
