@@ -55,7 +55,10 @@ Tela: `export function montar(el, ctx, params) → desmontar`. `ctx`: `perfil`, 
 - Limites de valor e texto em `LIMITES` (`regras.js`) iguais às constraints do banco (o teste compara com `schema.sql`).
 - Erros do Supabase passam por `exigir()`/`detalhar()` (`dados/erros.js`), que traduzem para português.
 - Formulário não é redesenhado por evento de tempo real; listas redesenham só a lista.
-- Módulo novo em `public/js/`: entra em `ARQUIVOS` do `sw.js` e no `modulepreload` do `index.html`.
+- Telas carregam sob demanda (`TELAS` em `app.js`, com `import()`); só o Início e o que `app.js` importa
+  direto vão no `modulepreload` do `index.html` e em `ARQUIVOS` do `sw.js` (o teste confere pelo grafo de
+  imports). Módulo novo importado por uma tela não entra em nenhum dos dois. Depois da abertura, as telas
+  que o papel pode abrir são pré-carregadas em segundo plano.
 - `VERSAO` igual em `config.js`, `sw.js` e `VERSAO_APP` (`app.js`), e em `package.json`.
 
 ## Domínio
