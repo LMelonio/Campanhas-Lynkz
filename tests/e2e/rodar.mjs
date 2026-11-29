@@ -2936,17 +2936,19 @@ teste('v3.3: comissões — contrato do mês: meta e realizado informado com mot
   afirma(!vio.length, 'acessibilidade: ' + JSON.stringify(vio));
 });
 
-teste('v3.3: comissões — Excel no formato de outubro, recibos e ADP dos PJ com a NF', async ({ page }) => {
+teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos PJ com a NF', async ({ page }) => {
   await previaOutubro(page);
-  // Excel: quatro abas, com a base do Qlik.
+  // Excel (v3.7): as quatro abas do modelo de novembro, com a base do Qlik e as tabelas do Excel.
   const [xl] = await Promise.all([page.waitForEvent('download'), page.click('#cm-excel')]);
   igual(xl.suggestedFilename(), 'Comissoes Lynkz - Outubro 2026.xlsx', 'nome do Excel');
   if (XLSX_LER) {
     const wb = XLSX_LER.read(fs.readFileSync(await xl.path()));
-    igual(wb.SheetNames.join('|'), 'Campanha mensal|Ajustes|Contrato de Resultado - Mês|Análise de comissões|Base Qlik 26 - 25', 'abas da planilha de outubro e a de ajustes');
-    const an = XLSX_LER.utils.sheet_to_json(wb.Sheets['Análise de comissões'], { header: 1 });
-    afirma(an.some(l => l[2] === 'Seldiana' && Math.abs(l[16] - 5658.89) < 0.001), 'Seldiana com o total da tela');
-    afirma(String(wb.Sheets['Análise de comissões'].K5?.f || '').startsWith('ROUND('), 'comissão com fórmula');
+    igual(wb.SheetNames.join('|'), 'Campanha mensal|Contrato de Resultado - Mês|Análise de comissões|Base Qlik 26 - 25', 'abas do modelo (sem Novos Clientes)');
+    const ws = wb.Sheets['Análise de comissões'];
+    const an = XLSX_LER.utils.sheet_to_json(ws, { header: 1 });
+    afirma(an.some(l => /SELDIANA/i.test(String(l[4])) && l[5] === 'PJ' && Math.abs(l[16] - 5658.89) < 0.01), 'Seldiana com o total da tela');
+    afirma(ws.G1?.v === 6610, 'G1 = código do Farelo');
+    afirma(String(ws.I4?.f || '').startsWith('SUMIFS(TabelaQlik[Receita (- dev.)]'), 'venda com fórmula na base: ' + ws.I4?.f);
   }
   // Recibos: um PDF com uma página por PJ com valor a pagar.
   const [rc] = await Promise.all([page.waitForEvent('download'), page.click('#cm-recibos')]);

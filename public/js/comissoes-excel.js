@@ -1,40 +1,25 @@
-// Excel das comissões do mês, no formato da planilha "Comissões Lynkz - <Mês> <Ano>".
-// O conteúdo (abas, células, fórmulas) vem de lib/comissoes-documentos.js → modeloExcel(); aqui só escreve com o SheetJS.
+// Excel das comissões do mês, igual ao modelo "Comissões Lynkz - Novembro 2026.xlsx".
+// O conteúdo vem de lib/comissoes-documentos.js → modeloExcel(); o arquivo (estilos, tabelas, fórmulas, logotipo)
+// é montado por lib/comissoes-xlsx.js e compactado por lib/zip.js. Sem biblioteca externa.
 import { modeloExcel } from './lib/comissoes-documentos.js';
-import { ErroApp } from './dados/erros.js';
+import { arquivosXlsx } from './lib/comissoes-xlsx.js';
+import { montarZip } from './lib/zip.js';
 
-const SHEETJS = new URL('../vendor/xlsx-0.20.3.min.js', import.meta.url).href;
-const FORMATOS = { moeda: '"R$" #,##0.00', pct: '0.0%', data: 'dd/mm/yyyy', int: '0' };
+const TIPO = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
-function planilha(XLSX, aba) {
-  const ws = {};
-  let maxC = 0;
-  aba.linhas.forEach((linha, r) => {
-    (linha || []).forEach((cel, c) => {
-      if (!cel) return;
-      const x = {};
-      if (typeof cel.v === 'number') { x.t = 'n'; x.v = cel.v; } else { x.t = 's'; x.v = cel.v == null ? '' : String(cel.v); }
-      if (cel.f) x.f = cel.f;
-      if (FORMATOS[cel.z] && x.t === 'n') x.z = FORMATOS[cel.z];
-      ws[XLSX.utils.encode_cell({ r, c })] = x;
-      maxC = Math.max(maxC, c);
-    });
-  });
-  const ultima = Math.max(0, aba.linhas.length - 1);
-  ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: ultima, c: maxC } });
-  if (aba.larguras) ws['!cols'] = aba.larguras.map(wch => ({ wch }));
-  if (aba.filtro) ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: ultima, c: maxC } }) };
-  return ws;
+// resultado: apurarMes · opcoes: { parametros, cadastro, premiacoes, ajustes, base }
+export async function gerarExcelComissoes(resultado, opcoes) {
+  const { dados, arquivo, abas } = modeloExcel(resultado, opcoes);
+  const bytes = await montarZip(arquivosXlsx({ ...dados, geradoEm: new Date().toISOString().replace(/\.\d+Z$/, 'Z') }));
+  return { bytes, arquivo, abas };
 }
 
-// resultado: apurarMes · opcoes: { parametros, cadastro, premiacoes, base }
 export async function baixarExcelComissoes(resultado, opcoes) {
-  let XLSX;
-  try { XLSX = await import(SHEETJS); }
-  catch { throw new ErroApp('A biblioteca do Excel não carregou. Confira a internet e tente de novo.'); }
-  const { abas, arquivo } = modeloExcel(resultado, opcoes);
-  const wb = XLSX.utils.book_new();
-  for (const aba of abas) XLSX.utils.book_append_sheet(wb, planilha(XLSX, aba), aba.nome);
-  XLSX.writeFile(wb, arquivo);
-  return { arquivo, abas: abas.map(a => a.nome) };
+  const { bytes, arquivo, abas } = await gerarExcelComissoes(resultado, opcoes);
+  const url = URL.createObjectURL(new Blob([bytes], { type: TIPO }));
+  const a = document.createElement('a');
+  a.href = url; a.download = arquivo; a.rel = 'noopener';
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  return { arquivo, abas };
 }

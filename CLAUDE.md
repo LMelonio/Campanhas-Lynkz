@@ -23,6 +23,7 @@ public/
         comissoes-excel.js (Excel do mês)  comissoes-pdf.js (recibos e ADP dos PJ)
         pdf/   motor.js (único desenho de PDF: abrir, fontes, cores, logos, texto, faixa, tabela, assinatura, baixar)
         lib/   regras.js (funções puras)  comissoes.js (cálculo das comissões, puro)  comissoes-documentos.js (recibo, ADP e Excel, puro)
+               comissoes-xlsx.js (escreve o .xlsx do mês)  zip.js (zip com deflate do navegador)
                dom.js (html``)  supabase.js  url-auth.js
         dados/ campanhas.js  cadastros.js  usuarios.js  qlik.js  comissoes.js  erros.js  saude.js
         ui/    avisos.js  campos.js  combo.js  pecas.js  decisao.js  tema.js  adp-dialogo.js  cadastro-dialogos.js  …
@@ -118,7 +119,7 @@ Tela: `export function montar(el, ctx, params) → desmontar`. `ctx`: `perfil`, 
   cadastro da cópia do fechamento (`cadastroDoMes()`, `cadastroDaCopia()`), completado só com quem é novo.
   Mês fechado: `apurar()` devolve a cópia do histórico (`resultado.fechado`), sem Qlik nem recálculo.
 - Ajustes: acréscimo ou desconto com motivo, por pessoa e mês; entram depois do acordo mínimo; aparecem no recibo
-  (uma linha por ajuste) e no Excel (aba Ajustes e coluna Ajustes).
+  (uma linha por ajuste) e no Excel (linha "Ajuste: motivo" na aba Campanha mensal, com sinal).
 - Apuração: o total (fixo no topo até 600 px, com as pendências), Novos e Desativados, as pessoas (tabela; até 600 px um
   cartão por pessoa com "Ver conta") e, no fim, documentos junto de "Fechar mês". Buscar no Qlik e o período só na Apuração.
   Premiações até 600 px: lista primeiro e "Lançar premiação / ajuste" num diálogo.
@@ -131,8 +132,13 @@ Tela: `export function montar(el, ctx, params) → desmontar`. `ctx`: `perfil`, 
   Mês fechado trava premiações, ajustes, contrato e NF (trigger no banco); documentos saem da cópia (o Excel sem a aba
   da base). Reabrir pede motivo e mantém a cópia até fechar de novo. Ninguém apaga o histórico.
 - Documentos (`lib/comissoes-documentos.js`, puro; quem desenha: `comissoes-excel.js` e `comissoes-pdf.js`):
-  Excel no formato da planilha de outubro/2026 (abas Campanha mensal, Contrato de Resultado - Mês, Análise de comissões,
-  Base Qlik 26 - 25; fórmulas com ROUND em cada parcela, iguais à tela; sem a base, as vendas vão como valor);
+  Excel igual à planilha de novembro/2026 (`modeloExcel()` monta os dados; `lib/comissoes-xlsx.js` escreve o .xlsx e
+  `lib/zip.js` compacta, porque o SheetJS da casa não grava estilo nem tabela). Abas Campanha mensal (premiações e
+  ajustes), Contrato de Resultado - Mês (Tabela1, escalonado, conferência J/K oculta), Análise de comissões (Tabela3 CLT,
+  Tabela35 PJ, G1 = código do Farelo, bloco de vigência dos acordos) e Base Qlik 26 - 25 (TabelaQlik); fórmulas do modelo
+  com referência de tabela, sem ROUND (diferença de centavos para a tela), `fullCalcOnLoad`. Sem "Novos Clientes" nem
+  "Cliente Positivado" (o bônus acabou). Estilos, tema, logo e desenhos vêm do modelo em `lib/comissoes-xlsx-pecas.js`
+  (gerado; não editar à mão). Sem a base (mês fechado ou Qlik fora), vendas e conferência vão como valor;
   recibo por PJ (A4 em pé, uma página por PJ); ADP dos PJ "documentos diversos / NF" com o número da NF obrigatório,
   gravado no mês com o valor da NF (aviso quando não bate com o valor a pagar). Textos fixos em `config.js` → `COMISSOES` (empresa pagadora e CNPJ = tomador das NF dos PJ; a loja vem de `ADP`).
   Nomes de arquivo sem acento (alguns navegadores trocam por "download").
