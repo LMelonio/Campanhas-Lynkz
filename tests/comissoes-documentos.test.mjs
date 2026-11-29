@@ -233,7 +233,7 @@ test('Excel (v3.7): as 4 abas do modelo, sem Novos Clientes; ajustes entram na C
     '% PRINCIPAL', '% FARELO', 'Venda Principal', 'Venda Farelo', 'Venda Total', 'Comissão Principal', 'Comissão Farelo', 'Comissão Total',
     'Campanha mensal', 'Soma das comissões', 'Acordo minimo ', 'Valor a pagar', 'Acordo garantido até']);
   assert.deepEqual([...x.tabelas.get('Tabela35').col.keys()].slice(13), ['Campanha mensal', 'Contrato Resultado', 'VALOR A PAGAR']);
-  assert.equal(x.cel(ABA_ANALISE, 'G1').v, 6610, 'código do Farelo, parâmetro único das fórmulas');
+  assert.equal(x.cel(ABA_ANALISE, 'G1').v, '6610', 'código do Farelo, parâmetro único das fórmulas');
   assert.ok(x.cel(ABA_ANALISE, 'J4').f.includes('TabelaQlik[Cód. Fornecedor],$G$1'));
   assert.ok(![...x.cels.values()].some(c => [...c.values()].some(v => /Positivad/.test(v.v ?? ''))), 'sem a coluna Cliente Positivado');
 });
@@ -282,7 +282,7 @@ test('Excel (v3.7): uma coluna por secundário, com as fórmulas da base', () =>
   const x = planilha(m.dados);
   assert.deepEqual([...x.tabelas.get('Tabela3').col.keys()].slice(5, 16), ['% PRINCIPAL', '% FARELO', '% OURO FINO', 'Venda Principal', 'Venda Farelo',
     'Venda Ouro Fino', 'Venda Total', 'Comissão Principal', 'Comissão Farelo', 'Comissão Ouro Fino', 'Comissão Total']);
-  assert.deepEqual([x.cel(ABA_ANALISE, 'G1').v, x.cel(ABA_ANALISE, 'H1').v], [6610, 7064], 'código de cada secundário acima do % dele');
+  assert.deepEqual([x.cel(ABA_ANALISE, 'G1').v, x.cel(ABA_ANALISE, 'H1').v], ['6610', '7064'], 'código de cada secundário acima do % dele');
   assert.ok(x.conferir() > 30);
   const alex = x.pessoa('ALEX REPRESENTAÇÕES');
   assert.equal(alex['Venda Ouro Fino'], 18401.89);

@@ -2959,7 +2959,7 @@ teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos
     const ws = wb.Sheets['Análise de comissões'];
     const an = XLSX_LER.utils.sheet_to_json(ws, { header: 1 });
     afirma(an.some(l => /SELDIANA/i.test(String(l[4])) && l[5] === 'PJ' && Math.abs(l[16] - 5658.89) < 0.01), 'Seldiana com o total da tela');
-    afirma(ws.G1?.v === 6610, 'G1 = código do Farelo');
+    afirma(String(ws.G1?.v) === '6610', 'G1 = código do Farelo');
     afirma(String(ws.I4?.f || '').startsWith('SUMIFS(TabelaQlik[Receita (- dev.)]'), 'venda com fórmula na base: ' + ws.I4?.f);
   }
   // Recibos: um PDF com uma página por PJ com valor a pagar.
@@ -2975,10 +2975,14 @@ teste('v3.7: comissões — Excel igual ao modelo de novembro, recibos e ADP dos
   // v3.7.1: o valor da NF já vem com o valor a pagar; só o número se digita.
   igual(await page.inputValue('#ap-nv-1'), '5.658,89', 'valor da NF da Seldiana = valor a pagar');
   afirma(await page.locator('[data-ap-dif="1"]').isHidden(), 'sem aviso de diferença no valor que veio pronto');
+  igual((await page.locator('[data-ap-fixo-valor="1"]').innerText()).trim(), 'R$ 5.658,89', 'valor da NF aparece pronto, sem campo');
+  afirma(await page.locator('#ap-nv-1').isHidden(), 'campo do valor fechado até clicar no lápis');
   await page.click('dialog button[type="submit"]');
   afirma((await page.locator('[data-campo="ap-nf-1"] .campo-erro').innerText()).includes('número da NF'), 'NF obrigatória');
   igual(await page.locator('[data-campo="ap-nv-0"] .campo-erro, [data-campo="ap-nv-1"] .campo-erro').evaluateAll(es => es.filter(e => e.textContent.trim()).length), 0, 'valor da NF não pede digitação');
   await page.fill('#ap-nf-1', '18');
+  await page.click('[data-ap-editar="0"]');
+  afirma(await page.locator('#ap-nv-0').isVisible(), 'lápis abre o campo do valor');
   await page.fill('#ap-nv-0', '8.000,00');
   afirma(await page.locator('[data-ap-dif="0"]').isVisible(), 'avisa na hora que o valor da NF não bate');
   await page.click('dialog button[type="submit"]');
@@ -3007,7 +3011,11 @@ teste('v3.4: comissões — "Fechar mês" fica numa faixa própria e só chama a
   await page.click('#cm-adp');
   await page.locator('#ap-venc').waitFor();
   await page.fill('#ap-nf-1', '18');            // só o número: o valor já vem com o valor a pagar
-  const [adp] = await Promise.all([page.waitForEvent('download'), page.click('dialog button[type="submit"]')]);
+  await page.click('dialog button[type="submit"]');
+  const certeza = page.locator('dialog', { hasText: 'Tem certeza que quer gerar a ADP?' });
+  await certeza.waitFor();
+  afirma((await certeza.innerText()).includes('2 notas'), 'confirmação diz quantas notas');
+  const [adp] = await Promise.all([page.waitForEvent('download'), certeza.locator('button[type="submit"]').click()]);
   afirma(adp, 'ADP baixada');
   await page.locator('.cm-fechar-pronto').waitFor();
   t = await faixa.innerText();

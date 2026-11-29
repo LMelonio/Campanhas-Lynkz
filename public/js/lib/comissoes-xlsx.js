@@ -165,7 +165,7 @@ function abaAnalise(d, contrato) {
     ? 'Cód. Fornecedor FARELO (parâmetro único da planilha):'
     : 'Cód. Fornecedor dos secundários (Farelo e os demais, na ordem das colunas):', S.an_rotulo_param);
   const celCod = secs.map((x, i) => `$${letra(7 + i)}$1`);
-  secs.forEach((x, i) => f.n(`${letra(7 + i)}1`, Number(x.codigo), S.an_param));
+  secs.forEach((x, i) => f.txt(`${letra(7 + i)}1`, String(x.codigo), S.an_param));   // texto, como o código na Base Qlik (o LibreOffice não casa número com texto)
   f.altura(1, 14.4);
   f.txt('E2', 'COMISSÃO DE VENDAS CLT', S.an_titulo);
   ['F', 'G', 'H'].forEach(c => f.vazia(`${c}2`, S.an_titulo_m)); f.vazia('I2', S.an_titulo_d);

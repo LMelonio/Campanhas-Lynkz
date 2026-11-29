@@ -17,7 +17,7 @@ import * as telaInicio from './telas/inicio.js';
 const C = window.CONFIG;
 
 // Igual à VERSAO de config.js e sw.js. Se o config.js chegar mais novo que os módulos em cache, recarrega uma vez.
-export const VERSAO_APP = '3.8.0';
+export const VERSAO_APP = '3.8.1';
 const CHAVE_RECARGA = 'lynkz-recarregou-para';
 
 // Só o Início vem no carregamento; as outras telas chegam na primeira visita ou no pré-carregamento.

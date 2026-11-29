@@ -357,6 +357,9 @@ a.det-empresa:hover { text-decoration-color: currentColor; }
 .cm-lancar .painel { margin: 0; }
 .cm-nf { grid-column: 1 / -1; }
 .cm-nf .campo { margin-bottom: 0; }
+.cm-nv-fixo { display: grid; gap: var(--e-1); }
+.cm-nv-rotulo { font-size: var(--t-14); font-weight: 600; }
+.cm-nv-linha { display: flex; align-items: center; gap: var(--e-2); min-height: var(--tap); font-size: var(--t-16); }
 @media (min-width: 640px) { .cm-adp-item { grid-template-columns: minmax(0, 1fr); } .cm-adp-item .cm-nf { grid-row: auto; } }
 /* Tabelas largas (Contrato PJ, Apuração) entre 700 e ~1100 px: títulos quebram linha e,
    se ainda não couber, a caixa rola sozinha (nunca corta a tabela nem empurra a página). */
@@ -471,7 +474,7 @@ a.det-empresa:hover { text-decoration-color: currentColor; }
   .cm-ver-conta { float: right; margin-left: var(--e-3); text-decoration: underline; text-underline-offset: 3px; }
   .cm-conta { display: grid; gap: 2px; margin: 0; padding: var(--e-2) var(--e-3); border-top: 1px solid var(--line); }
   .cm-conta > div { display: flex; justify-content: space-between; align-items: baseline; gap: var(--e-3); font-size: var(--t-14); }
-  .cm-conta dt { color: var(--ink-2); }
+  .cm-conta dt { color: var(--ink-2); flex-shrink: 0; }
   .cm-conta dd { margin: 0; text-align: right; }
   .cm-cartao .cm-recibo { margin: 0 var(--e-3) var(--e-2); }
   .cm-cartao > .cm-alerta-linha { margin: 0; padding: 0 var(--e-3) var(--e-2); }

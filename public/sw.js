@@ -2,7 +2,7 @@
 // entram no cache no primeiro uso. Página e config.js: rede primeiro. Demais: cópia guardada, atualizada
 // em segundo plano. Supabase e /api/ não passam pelo cache.
 // VERSAO igual à de config.js e app.js. ARQUIVOS = módulos que app.js importa direto (o teste confere).
-const VERSAO = '3.8.0';
+const VERSAO = '3.8.1';
 const CACHE = 'campanhas-' + VERSAO;
 const ARQUIVOS = [
   './', 'config.js', 'tema-inicial.js', 'manifest.json',          // './' e não 'index.html': o Cloudflare redireciona /index.html → /

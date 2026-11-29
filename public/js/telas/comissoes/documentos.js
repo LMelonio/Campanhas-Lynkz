@@ -127,11 +127,20 @@ async function dialogoAdp() {
           <span class="adp-motivo" data-ap-dif="${i}"${l.diferenca ? '' : html` hidden`}>${icone('alerta')}Valor da NF diferente do valor a pagar.</span></p>
         ${motivo ? '' : html`<div class="cm-duas cm-nf">
           ${campo({ id: `ap-nf-${i}`, rotulo: 'Número da NF', valor: l.nf, obrigatorio: true, atributos: { maxlength: 20, autocomplete: 'off', inputmode: 'numeric', ...(travado ? { readonly: true } : {}) } })}
-          ${campo({ id: `ap-nv-${i}`, rotulo: 'Valor da NF', valor: valorCampo(l.nf_valor), obrigatorio: true, mascara: 'valor', dica: 'Já vem com o valor a pagar.', atributos: travado ? { readonly: true } : {} })}
+          <div class="cm-nv">
+            <div class="cm-nv-fixo" data-ap-fixo="${i}"${l.diferenca && !travado ? html` hidden` : ''}>
+              <span class="cm-nv-rotulo">Valor da NF</span>
+              <span class="cm-nv-linha"><strong class="tabular" data-ap-fixo-valor="${i}">${r$(l.nf_valor)}</strong>
+                ${travado ? '' : html`<button type="button" class="btn-icone" data-ap-editar="${i}" aria-label="Editar o valor da NF de ${l.nome}" title="Editar o valor">${icone('editar')}</button>`}</span>
+            </div>
+            <div data-ap-campo="${i}"${l.diferenca && !travado ? '' : html` hidden`}>
+              ${campo({ id: `ap-nv-${i}`, rotulo: 'Valor da NF', valor: valorCampo(l.nf_valor), obrigatorio: true, mascara: 'valor', dica: 'Mude só se a nota vier com outro valor.', atributos: travado ? { readonly: true } : {} })}
+            </div>
+          </div>
         </div>`}
       </li>`;
     })}</ul>
-    <p class="campo-dica adp-nota">${travado ? 'Mês fechado: as notas são as gravadas no fechamento.' : 'Digite o número de cada nota; o valor já vem com o valor a pagar (mude só se a nota vier diferente). Ficam gravados no mês. Representante com dado faltando no cadastro não entra: complete em Cadastro.'}</p>`;
+    <p class="campo-dica adp-nota">${travado ? 'Mês fechado: as notas são as gravadas no fechamento.' : 'Digite o número de cada nota; o valor já vem com o valor a pagar (use o lápis só se a nota vier diferente). Ficam gravados no mês. Representante com dado faltando no cadastro não entra: complete em Cadastro.'}</p>`;
   const resumo = () => {
     const sel = linhas.filter((l, i) => marcada(i));
     pintar($('#ap-resumo', dlg), `${sel.length} de ${linhas.length} representantes, ${r$(totalLinhas(sel))}`);
@@ -141,6 +150,10 @@ async function dialogoAdp() {
     const v = lerValor($(`#ap-nv-${i}`, dlg)?.value || '');
     const aviso = $(`[data-ap-dif="${i}"]`, dlg);
     if (aviso) aviso.hidden = !(Number.isFinite(v) && Math.round(v * 100) !== Math.round(linhas[i].valor * 100));
+  };
+  const abrirValor = i => {
+    $(`[data-ap-fixo="${i}"]`, dlg).hidden = true;
+    $(`[data-ap-campo="${i}"]`, dlg).hidden = false;
   };
   await abrirDialogo({
     titulo: `ADP dos PJ, ${mesMinusculo(r.mes)}`,
@@ -152,6 +165,14 @@ async function dialogoAdp() {
       const desligar = ligarMascaras(d);
       d.addEventListener('change', e => { if (e.target.matches('[data-ap-marca]')) resumo(); });
       d.addEventListener('input', e => { const m = /^ap-nv-(\d+)$/.exec(e.target.id); if (m) conferir(+m[1]); });
+      // Lápis: troca o valor fixo pelo campo, já com o foco.
+      d.addEventListener('click', e => {
+        const b = e.target.closest('[data-ap-editar]');
+        if (!b) return;
+        abrirValor(b.dataset.apEditar);
+        const inp = $(`#ap-nv-${b.dataset.apEditar}`, d);
+        inp.focus(); inp.select();
+      });
       d.addEventListener('close', desligar, { once: true });
     },
     antesDeFechar: async (_v, d) => {
@@ -168,17 +189,23 @@ async function dialogoAdp() {
         if (!(nfValor >= 0.01)) erros[`ap-nv-${i}`] = 'Informe o valor da NF.';
         marcadas.push({ ...l, nf, nf_valor: nfValor, diferenca: Math.round(nfValor * 100) !== Math.round(l.valor * 100) });
       });
-      if (Object.keys(erros).length) { aplicarErros(d, erros); return false; }
-      if (!marcadas.length) { erroNoDialogo(d, 'Marque pelo menos um representante.'); return false; }
-      const dif = marcadas.filter(l => l.diferenca);
-      if (dif.length) {
-        const ok = await confirmar({
-          titulo: dif.length === 1 ? 'Uma nota com valor diferente' : `${dif.length} notas com valor diferente`,
-          descricao: `${dif.map(l => `${l.nome}: NF de ${r$(l.nf_valor)}, a pagar ${r$(l.valor)}`).join('. ')}. A ADP sai com o valor a pagar. Gerar assim mesmo?`,
-          confirmar: 'Gerar assim mesmo',
-        });
-        if (!ok) return false;
+      if (Object.keys(erros).length) {
+        for (const k of Object.keys(erros)) { const m = /^ap-nv-(\d+)$/.exec(k); if (m) abrirValor(m[1]); }
+        aplicarErros(d, erros); return false;
       }
+      if (!marcadas.length) { erroNoDialogo(d, 'Marque pelo menos um representante.'); return false; }
+      // Sempre confirma antes de gerar; nota com valor diferente aparece na mesma pergunta.
+      const dif = marcadas.filter(l => l.diferenca);
+      const n = marcadas.length;
+      const resumoAdp = `${n} ${n === 1 ? 'nota' : 'notas'}, total ${r$(totalLinhas(marcadas))}, vencimento ${venc.split('-').reverse().join('/')}. As NF ficam gravadas no mês.`;
+      const ok = await confirmar({
+        titulo: dif.length ? (dif.length === 1 ? 'Uma nota com valor diferente' : `${dif.length} notas com valor diferente`) : 'Tem certeza que quer gerar a ADP?',
+        descricao: dif.length
+          ? `${dif.map(l => `${l.nome}: NF de ${r$(l.nf_valor)}, a pagar ${r$(l.valor)}`).join('. ')}. A ADP sai com o valor a pagar. ${resumoAdp}`
+          : resumoAdp,
+        confirmar: dif.length ? 'Gerar assim mesmo' : 'Sim, gerar ADP',
+      });
+      if (!ok) return false;
       try {
         if (!travado) {
           for (const l of marcadas) {
