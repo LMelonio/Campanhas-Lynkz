@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { apurarMes, entradaContrato, PARAMETROS_PADRAO } from '../public/js/lib/comissoes.js';
 import {
   pendenciasPj, errosPj, itensRecibo, recibosDoMes, linhasAdpPj, totalLinhas, modeloExcel, documentoFormatado,
-  ABA_ANALISE, ABA_CAMPANHA, ABA_CONTRATO, ABA_PREMIACOES, abaBase, NF_RE,
+  ABA_ANALISE, ABA_CAMPANHA, ABA_CONTRATO, abaBase, NF_RE,
 } from '../public/js/lib/comissoes-documentos.js';
 import { folhasXlsx, arquivosXlsx, letra } from '../public/js/lib/comissoes-xlsx.js';
 import { crc32, montarZip } from '../public/js/lib/zip.js';
@@ -214,7 +214,6 @@ test('Excel (v3.7): as 4 abas do modelo, sem Novos Clientes; ajustes entram na C
   const r = apurar();
   const m = modeloExcel(r, { parametros: P, cadastro: [ALEX, RAYANE, SEM_DADOS], premiacoes: PREM, ajustes: AJUSTES, base: BASE_OUT });
   assert.deepEqual(m.abas, [ABA_CAMPANHA, ABA_CONTRATO, ABA_ANALISE, 'Base Qlik 26 - 25']);
-  assert.equal(ABA_PREMIACOES, ABA_CAMPANHA);
   assert.equal(m.arquivo, 'Comissoes Lynkz - Outubro 2026.xlsx');
   assert.equal(modeloExcel({ ...r, mes: '2027-03' }, { parametros: P }).arquivo, 'Comissoes Lynkz - Marco 2027.xlsx');
   const x = planilha(m.dados);

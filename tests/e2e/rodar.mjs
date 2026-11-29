@@ -52,6 +52,17 @@ const BASE = `http://127.0.0.1:${servidor.address().port}`;
 // ---------- mini-harness ----------
 const testes = [];
 const teste = (nome, fn, opcoes = {}) => testes.push({ nome, fn, opcoes });
+// Módulos que app.js importa direto (e os que eles importam): o que a abertura carrega.
+function modulosIniciais() {
+  const visto = new Set();
+  const visitar = arq => {
+    if (visto.has(arq)) return;
+    visto.add(arq);
+    for (const m of fs.readFileSync(arq, 'utf8').matchAll(/^\s*(?:import|export)\s[^'"]*?from\s*['"](\.[^'"]+)['"]/gm)) visitar(path.resolve(path.dirname(arq), m[1]));
+  };
+  visitar(path.join(RAIZ, 'js', 'app.js'));
+  return [...visto].map(f => path.relative(RAIZ, f).split(path.sep).join('/'));
+}
 class Falha extends Error {}
 const afirma = (cond, msg) => { if (!cond) throw new Falha(msg); };
 const igual = (a, b, msg) => afirma(a === b, `${msg} — esperado ${JSON.stringify(b)}, veio ${JSON.stringify(a)}`);
@@ -1305,8 +1316,10 @@ teste('lote S: sem CDN de terceiros, CSP fechada no Supabase do config e service
   const codigo = listar(path.join(RAIZ, 'js')).map(f => fs.readFileSync(f, 'utf8')).join('\n') + fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
   afirma(!/https:\/\/(esm\.sh|cdn\.|unpkg|jsdelivr)/.test(codigo), 'nenhum script de CDN no app');
   const sw = fs.readFileSync(path.join(RAIZ, 'sw.js'), 'utf8');
-  const faltam = listar(path.join(RAIZ, 'js')).map(f => path.relative(RAIZ, f).split(path.sep).join('/')).filter(m => !sw.includes(`'${m}'`));
-  afirma(!faltam.length, 'módulo fora do ARQUIVOS do sw.js: ' + faltam.join(', '));
+  const faltam = modulosIniciais().filter(m => !sw.includes(`'${m}'`));
+  afirma(!faltam.length, 'módulo da abertura fora do ARQUIVOS do sw.js: ' + faltam.join(', '));
+  const inexistentes = [...sw.matchAll(/'(js\/[^']+)'/g)].map(m => m[1]).filter(m => !fs.existsSync(path.join(RAIZ, m)));
+  afirma(!inexistentes.length, 'ARQUIVOS com módulo que não existe: ' + inexistentes.join(', '));
   igual(sw.match(/const VERSAO = '([^']+)'/)[1], fs.readFileSync(path.join(RAIZ, 'config.js'), 'utf8').match(/VERSAO: "([^"]+)"/)[1], 'VERSAO igual no sw.js e no config.js');
   igual(fs.readFileSync(path.join(RAIZ, 'js', 'app.js'), 'utf8').match(/VERSAO_APP = '([^']+)'/)[1], sw.match(/const VERSAO = '([^']+)'/)[1], 'VERSAO_APP do app.js igual à do sw.js e do config.js');
   await abrir(page);
@@ -1370,15 +1383,14 @@ teste('v3.5: CSP de verdade (sem unsafe-inline): a régua de custo desenha e nen
   erros.length = 0;
 });
 
-teste('lote G: todo módulo de public/js tem modulepreload no index.html', async ({ page }) => {
+teste('lote G: modulepreload só para os módulos da abertura; as outras telas carregam depois', async ({ page }) => {
   const index = fs.readFileSync(path.join(RAIZ, 'index.html'), 'utf8');
-  const listar = d => fs.readdirSync(d, { withFileTypes: true }).flatMap(e =>
-    e.isDirectory() ? listar(path.join(d, e.name)) : e.name.endsWith('.js') ? [path.join(d, e.name)] : []);
-  const modulos = listar(path.join(RAIZ, 'js')).map(f => path.relative(RAIZ, f).split(path.sep).join('/'));
+  const modulos = modulosIniciais();
   const faltam = modulos.filter(m => !index.includes(`<link rel="modulepreload" href="${m}">`));
   afirma(!faltam.length, 'sem modulepreload (acrescente no index.html): ' + faltam.join(', '));
   const sobram = [...index.matchAll(/modulepreload" href="([^"]+)"/g)].map(m => m[1]).filter(h => !modulos.includes(h));
-  afirma(!sobram.length, 'modulepreload de arquivo que não existe: ' + sobram.join(', '));
+  afirma(!sobram.length, 'modulepreload de módulo que a abertura não usa: ' + sobram.join(', '));
+  afirma(!modulos.includes('js/lib/comissoes-xlsx-pecas.js') && !modulos.includes('js/telas/comissoes/index.js'), 'Comissões fora da abertura');
   const url = fs.readFileSync(path.join(RAIZ, 'config.js'), 'utf8').match(/SUPABASE_URL:\s*"([^"]+)"/)[1];
   afirma(index.includes(`<link rel="preconnect" href="${url}" crossorigin>`), 'preconnect do Supabase igual ao config.js');
   await abrir(page);                       // e o app abre normalmente com os preloads

@@ -6,11 +6,7 @@
 //  celulasXlsx() devolve as células por aba (para os testes); arquivosXlsx() devolve o pacote para o zip.
 // ============================================================
 import { ESTILOS, TEMA, LOGO_PNG_BASE64, DESENHO_CONTRATO, DESENHO_ANALISE } from './comissoes-xlsx-pecas.js';
-
-export const ABA_CAMPANHA = 'Campanha mensal';
-export const ABA_CONTRATO = 'Contrato de Resultado - Mês';
-export const ABA_ANALISE = 'Análise de comissões';
-export const abaBase = diaCorte => `Base Qlik ${Number(diaCorte) + 1} - ${Number(diaCorte)}`;
+import { ABA_CAMPANHA, ABA_CONTRATO, ABA_ANALISE, abaBase, serial } from './comissoes-documentos.js';
 
 // ---------- utilidades ----------
 export const letra = n => { let r = ''; for (let x = n; x > 0; x = Math.floor((x - 1) / 26)) r = String.fromCharCode(65 + ((x - 1) % 26)) + r; return r; };
@@ -19,11 +15,6 @@ const xml = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').re
   .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
 const ref = aba => `'${aba.replace(/'/g, "''")}'`;
 const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-export const serial = civil => {
-  const [a, m, d] = String(civil).slice(0, 10).split('-').map(Number);
-  if (!a || !m || !d) return null;
-  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5);
-};
 const linha = (T, col) => `${T}[[#This Row],[${col}]]`;
 const QLIK = 'TabelaQlik[Receita (- dev.)],TabelaQlik[Vendedor B2B]';
 

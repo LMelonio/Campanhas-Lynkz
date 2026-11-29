@@ -6,7 +6,18 @@
 // ============================================================
 import { ehPJ, rotuloMesComissao, arred, centavos, reais, secundariosDaLinha, textoContrato, somaMes } from './comissoes.js';
 import { cpfValido, cnpjValido } from './regras.js';
-import { ABA_CAMPANHA, ABA_CONTRATO, ABA_ANALISE, abaBase, serial } from './comissoes-xlsx.js';
+
+// Abas do modelo da planilha. Ficam aqui, e não no escritor do .xlsx, para a tela não carregar o escritor.
+export const ABA_CAMPANHA = 'Campanha mensal';
+export const ABA_CONTRATO = 'Contrato de Resultado - Mês';
+export const ABA_ANALISE = 'Análise de comissões';
+export const abaBase = diaCorte => `Base Qlik ${Number(diaCorte) + 1} - ${Number(diaCorte)}`;
+// Data civil "AAAA-MM-DD" → número de série de data do Excel.
+export const serial = civil => {
+  const [a, m, d] = String(civil).slice(0, 10).split('-').map(Number);
+  if (!a || !m || !d) return null;
+  return Math.round((Date.UTC(a, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5);
+};
 
 const soDigitos = v => String(v ?? '').replace(/\D/g, '');
 export function documentoFormatado(v) {
@@ -89,14 +100,10 @@ export function linhasAdpPj(resultado, cadastro, { nfs = {}, observacaoPadrao = 
 export const totalLinhas = ls => reais(ls.reduce((s, l) => s + centavos(l.valor), 0));
 export const NF_RE = /^[0-9A-Za-z./-]{1,20}$/;
 
-// ---------- Excel do mês: igual ao modelo "Comissões Lynkz - Novembro 2026.xlsx" ----------
-// modeloExcel() decide O QUE vai em cada aba; lib/comissoes-xlsx.js monta o arquivo (estilos, tabelas, fórmulas do modelo).
-// Abas: Campanha mensal · Contrato de Resultado - Mês · Análise de comissões · Base Qlik 26 - 25.
-// Decisões de 29/11/2026: sem a aba "Novos Clientes" (o bônus acabou); os ajustes entram como linhas da "Campanha mensal"
-// ("Ajuste: motivo", com sinal); o "Formato escalonado" fica na aba do Contrato, como no modelo.
-// base: linhas do Qlik ({ data, cod_fornecedor, … , valor }) ou null (a aba Base sai vazia e as vendas vão como valor).
-export { ABA_CAMPANHA, ABA_CONTRATO, ABA_ANALISE, abaBase };
-export const ABA_PREMIACOES = ABA_CAMPANHA;
+// ---------- Excel do mês (modelo "Comissões Lynkz - Novembro 2026.xlsx") ----------
+// modeloExcel() decide o que vai em cada aba; lib/comissoes-xlsx.js escreve o arquivo.
+// Ajustes entram como linhas "Ajuste: motivo" da Campanha mensal, com sinal.
+// base: linhas do Qlik ({ data, cod_fornecedor, … , valor }) ou null (aba Base vazia; vendas como valor).
 
 const maiusculo = v => String(v || '').trim().toUpperCase();
 const fracao = pct => (pct == null || pct === '' ? null : Math.round(Number(pct) * 1e6) / 1e8);

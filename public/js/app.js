@@ -13,13 +13,6 @@ import { toast, confirmar } from './ui/avisos.js';
 import { icone } from './ui/icones.js';
 import { carregando } from './ui/pecas.js';
 import * as telaInicio from './telas/inicio.js';
-import * as telaCampanhas from './telas/campanhas.js';
-import * as telaNova from './telas/nova.js';
-import * as telaHistorico from './telas/historico.js';
-import * as telaGestao from './telas/gestao.js';
-import * as telaPerfil from './telas/perfil.js';
-import * as telaUsuarios from './telas/usuarios.js';
-import * as telaComissoes from './telas/comissoes/index.js';
 
 const C = window.CONFIG;
 
@@ -27,10 +20,31 @@ const C = window.CONFIG;
 export const VERSAO_APP = '3.7.1';
 const CHAVE_RECARGA = 'lynkz-recarregou-para';
 
+// Só o Início vem no carregamento; as outras telas chegam na primeira visita ou no pré-carregamento.
 const TELAS = {
-  inicio: telaInicio, campanhas: telaCampanhas, nova: telaNova,
-  historico: telaHistorico, gestao: telaGestao, perfil: telaPerfil, usuarios: telaUsuarios, comissoes: telaComissoes,
+  inicio: () => Promise.resolve(telaInicio),
+  campanhas: () => import('./telas/campanhas.js'),
+  nova: () => import('./telas/nova.js'),
+  historico: () => import('./telas/historico.js'),
+  gestao: () => import('./telas/gestao.js'),
+  perfil: () => import('./telas/perfil.js'),
+  usuarios: () => import('./telas/usuarios.js'),
+  comissoes: () => import('./telas/comissoes/index.js'),
 };
+const telasCarregando = new Map();
+function carregarTela(nome) {
+  if (!telasCarregando.has(nome)) {
+    telasCarregando.set(nome, TELAS[nome]().catch(e => { telasCarregando.delete(nome); throw e; }));
+  }
+  return telasCarregando.get(nome);
+}
+
+// Depois que a primeira tela abre, carrega em segundo plano as que o papel pode abrir.
+function preCarregarTelas() {
+  const pode = nome => ctx.ehAprovador || !NAV.find(n => n.nome === nome)?.soAdmin;
+  const depois = window.requestIdleCallback || (f => setTimeout(f, 1500));
+  depois(() => Object.keys(TELAS).filter(pode).forEach(n => carregarTela(n).catch(() => {})));
+}
 
 const ROTAS = [
   [/^\/inicio$/,                 'inicio',    () => ({})],
@@ -69,7 +83,7 @@ const NAV = [
   { nome: 'perfil',    rotulo: 'Perfil',    href: '#/perfil',    ico: 'perfil' },
 ];
 
-let atual = null;          // { nome, params, caminho, desmontar }
+let atual = null;          // { nome, params, caminho, tela, desmontar }
 let indiceHistorico = 0;
 
 // ---------- contexto entregue às telas ----------
@@ -109,17 +123,20 @@ const ctx = {
 };
 
 async function sair() {
-  // Rascunho não enviado: perguntar antes de apagar.
-  telaNova.gravarRascunhoAgora();
-  if (telaNova.temRascunho()) {
-    const ok = await confirmar({
-      titulo: 'Sair e descartar o rascunho?',
-      descricao: 'A campanha que você começou não foi enviada e será apagada deste aparelho.',
-      confirmar: 'Sair mesmo assim', perigo: true,
-    });
-    if (!ok) return;
+  // Rascunho não enviado: perguntar antes de apagar. Sem a tela Nova (sem rede), sai sem apagar.
+  const telaNova = await carregarTela('nova').catch(() => null);
+  if (telaNova) {
+    telaNova.gravarRascunhoAgora();
+    if (telaNova.temRascunho()) {
+      const ok = await confirmar({
+        titulo: 'Sair e descartar o rascunho?',
+        descricao: 'A campanha que você começou não foi enviada e será apagada deste aparelho.',
+        confirmar: 'Sair mesmo assim', perigo: true,
+      });
+      if (!ok) return;
+    }
+    telaNova.limparRascunho();
   }
-  telaNova.limparRascunho();
   campanhas.parar();
   cadastros.parar();
   await sairDaConta();
@@ -132,10 +149,10 @@ function aplicarRota() {
   const r = resolver(location.hash);
   if (!r) { ctx.navegar('#/inicio', { substituir: true }); return; }
   fecharMenu();
-  if (atual && atual.nome === r.nome && TELAS[r.nome].atualizar && atual.caminho !== r.caminho) {
+  if (atual && atual.nome === r.nome && atual.tela?.atualizar && atual.caminho !== r.caminho) {
     atual.caminho = r.caminho;
     atual.params = r.params;
-    TELAS[r.nome].atualizar(r.params);
+    atual.tela.atualizar(r.params);
     marcarNav(r.nome);
     return;
   }
@@ -143,7 +160,7 @@ function aplicarRota() {
   montarRota(r);
 }
 
-function montarRota(r) {
+async function montarRota(r) {
   if (atual?.desmontar) {
     try { atual.desmontar(); } catch (e) { console.error(e); }
   }
@@ -153,14 +170,24 @@ function montarRota(r) {
   pintar(el, '');
   el.scrollTop = 0;
   window.scrollTo(0, 0);
-  atual = { ...r, desmontar: null };
+  const esta = atual = { ...r, tela: null, desmontar: null };
+  marcarNav(r.nome);
+  let tela;
   try {
-    atual.desmontar = TELAS[r.nome].montar(el, ctx, r.params) || null;
+    tela = await carregarTela(r.nome);
+  } catch (e) {
+    console.error(e);
+    if (atual === esta) pintar(el, html`<p class="nota nota-alerta">${icone('alerta')}<span>Esta tela não carregou. Confira a internet e tente de novo.</span></p>`);
+    return;
+  }
+  if (atual !== esta) return;   // trocou de tela enquanto esta carregava
+  esta.tela = tela;
+  try {
+    esta.desmontar = tela.montar(el, ctx, r.params) || null;
   } catch (e) {
     console.error(e);
     pintar(el, html`<p class="nota nota-alerta">${icone('alerta')}<span>Esta tela não abriu: ${e.message}</span></p>`);
   }
-  marcarNav(r.nome);
   // Leitor de tela anuncia a troca de tela pelo título.
   if (document.activeElement === document.body || !el.contains(document.activeElement)) el.focus({ preventScroll: true });
 }
@@ -418,6 +445,7 @@ async function iniciarDados() {
   else history.replaceState({ i: indiceHistorico }, '', location.hash);
   atual = null;
   aplicarRota();
+  preCarregarTelas();
 }
 
 async function entrar(perfil) {
