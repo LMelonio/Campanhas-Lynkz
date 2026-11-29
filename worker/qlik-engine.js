@@ -28,7 +28,7 @@ export const CONFIG_PADRAO = {
     { campo: 'Intercompany Geral', valor: 'REGULAR' },
     // 'Data Venda' vem de um calendário As-Of (AsOf_Date_Link_vendas): cada venda também fica ligada às datas
     // do mês seguinte (Mes_Anterior, Mes_Anterior_Fechado) e do ano seguinte (Ano_Anterior). Sem este filtro,
-    // o período soma vendas de outros meses (outubro/2026 vinha 3,9× maior). 'Atual' = a data da própria venda.
+    // o período soma vendas de outros meses (o total sai quase 4× maior). 'Atual' = a data da própria venda.
     { campo: 'Tipo_Periodo_Mes_vendas', valor: 'Atual' },
   ],
   // {SET} vira o filtro (cliente, laboratório, período e filtros fixos). É o mesmo campo da medida
@@ -336,11 +336,9 @@ export async function consultarCompras(engine, { appId, config = CONFIG_PADRAO, 
   return { total, notas, devolucoes, fornecedores, marcas, cliente_total: clienteTotal };
 }
 
-// ============================================================
-//  COMISSÕES — vendas por vendedor no período de apuração e
-//  vendas por vendedor × cliente no mês anterior (Contrato de Resultado).
-//  Mesmo valor (receita menos devolução) e mesmos filtros fixos da consulta de compras.
-// ============================================================
+// ---------- comissões ----------
+// Vendas por vendedor no período de apuração e por vendedor × cliente no mês anterior (Contrato de Resultado).
+// Mesmo valor (receita menos devolução) e mesmos filtros fixos da consulta de compras.
 
 // Código de fornecedor: só números (vai entre aspas simples num conjunto).
 export function codigoFornecedorSeguro(v) {

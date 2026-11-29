@@ -1,10 +1,6 @@
-// ============================================================
-//  EXCEL DAS COMISSÕES — monta o .xlsx igual ao modelo "Comissões Lynkz - Novembro 2026.xlsx".
-//  Mesmas abas, tabelas do Excel (Tabela1, Tabela3, Tabela35, TabelaQlik), fórmulas com referência
-//  estruturada, estilos (styles.xml do próprio modelo), larguras, logotipo e comentários.
-//  Puro: recebe o que modeloExcel() (lib/comissoes-documentos.js) decide e devolve os arquivos do pacote.
-//  celulasXlsx() devolve as células por aba (para os testes); arquivosXlsx() devolve o pacote para o zip.
-// ============================================================
+// Escreve o .xlsx igual ao modelo "Comissões Lynkz - Novembro 2026.xlsx": abas, tabelas do Excel,
+// fórmulas com referência estruturada, estilos do próprio modelo, larguras, logotipo e comentários.
+// Puro: recebe os dados de modeloExcel() e devolve os arquivos do pacote (arquivosXlsx) ou as células (testes).
 import { ESTILOS, TEMA, LOGO_PNG_BASE64, DESENHO_CONTRATO, DESENHO_ANALISE } from './comissoes-xlsx-pecas.js';
 import { ABA_CAMPANHA, ABA_CONTRATO, ABA_ANALISE, abaBase, serial } from './comissoes-documentos.js';
 
@@ -91,7 +87,7 @@ function abaContrato(d) {
     f.set(`K${r}`, { v: num(x.conferencia) != null && num(x.real_fat) != null ? x.conferencia - x.real_fat : null, f: `J${r}-D${r}`, s: S.ct_conf });
   });
   const fimTab = 4 + linhas.length;
-  // Formato escalonado: igual ao modelo (decisão de 29/11/2026: fica como referência).
+  // Formato escalonado: tabela de referência, como no modelo (o prêmio vem da fórmula acima).
   const e = fimTab + 2;
   f.txt(`A${e}`, 'Formato escalonado').txt(`B${e}`, 'Comissão', S.ct_esc_cab).vazia(`C${e}`, S.ct_esc_c).vazia(`E${e}`, S.ct_esc_c).vazia(`F${e}`, S.ct_esc_f);
   [['80 a 90% ', 0.005], ['90,1 a 95%', 0.008], ['95,1 a 105%', 0.01], ['acima de 105,1', 0.012]].forEach(([rot, v], i) => {

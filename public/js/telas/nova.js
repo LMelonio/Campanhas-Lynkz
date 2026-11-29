@@ -42,7 +42,7 @@ export function temRascunho() {
 
 export function limparRascunho() {
   armazenamento.remover(CHAVE_RASCUNHO);
-  armazenamento.remover(CHAVE_RASCUNHO_V1);   // rascunho da v1, se sobrou
+  armazenamento.remover(CHAVE_RASCUNHO_V1);   // rascunho no formato antigo, se sobrou
 }
 
 let st = null;
@@ -55,7 +55,7 @@ const labsTexto = () => juntarLaboratorios(st.labs);
 // "Ouro Fino" · "Ouro Fino nem Avert" · "Ouro Fino, Avert nem Vansil"
 const nemLista = l => (l.length > 1 ? `${l.slice(0, -1).join(', ')} nem ${l[l.length - 1]}` : l[0] || '');
 
-// Nomes da lista LABORATORIOS na grafia de lá; os que não estão nela ficam de fora (como antes).
+// Nomes da lista LABORATORIOS na grafia de lá; os que não estão nela ficam de fora.
 function labsConhecidos(texto) {
   const lista = C.LABORATORIOS || [];
   return listaLaboratorios(texto).map(l => lista.find(x => normaliza(x) === normaliza(l))).filter((l, i, a) => l && a.indexOf(l) === i);

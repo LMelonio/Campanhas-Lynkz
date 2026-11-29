@@ -1,9 +1,5 @@
-// ============================================================
-//  COMISSÕES — o que vai no recibo, na ADP dos PJ e no Excel do mês (funções puras).
-//  Recebem o resultado de apurarMes() (lib/comissoes.js) e o cadastro; não desenham nada.
-//  Quem desenha: comissoes-pdf.js (recibo e ADP) e comissoes-excel.js (lib/comissoes-xlsx.js + lib/zip.js).
-//  Testes: tests/comissoes-documentos.test.mjs.
-// ============================================================
+// Conteúdo do recibo, da ADP dos PJ e do Excel do mês, a partir de apurarMes() e do cadastro (puro).
+// Quem desenha: comissoes-pdf.js e comissoes-excel.js. Testes: tests/comissoes-documentos.test.mjs.
 import { ehPJ, rotuloMesComissao, arred, centavos, reais, secundariosDaLinha, textoContrato, somaMes } from './comissoes.js';
 import { cpfValido, cnpjValido } from './regras.js';
 
@@ -74,8 +70,7 @@ export function recibosDoMes(resultado, cadastro) {
 // ---------- ADP dos PJ (documentos diversos / NF) ----------
 // Uma linha por PJ com valor a pagar. nfs: { [comissionado_id]: { numero, valor } } (digitado na hora; vence o gravado).
 // → [{ id, nome, fornecedor, cnpj, nf, nf_valor, nf_gravada, diferenca, valor, observacao, favorecido, chave, banco, falta: [] }]
-// O valor da NF já vem com o valor a pagar (v3.7.1): só o número da nota se digita. Um valor gravado ou
-// digitado diferente continua valendo e avisa (diferenca); quem gera decide.
+// Sem valor gravado ou digitado, o valor da NF é o valor a pagar; um valor diferente vale e avisa (diferenca).
 // nf_gravada: número e valor já gravados no mês (a ADP foi gerada com eles).
 export function linhasAdpPj(resultado, cadastro, { nfs = {}, observacaoPadrao = '' } = {}) {
   return recibosDoMes(resultado, cadastro).map(({ linha: l, cadastro: c, falta }) => {

@@ -1,35 +1,19 @@
-// ============================================================
-//  COMISSÕES — regras puras do cálculo (sem navegador, sem banco).
-//  Testes: tests/comissoes.test.mjs. Quem chama: dados/comissoes.js e telas/comissoes.js.
-//
-//  Regras (revisão nov/2026, decididas com a gestão):
-//   - Base: receita menos devolução no Qlik (atacado, regular), do dia seguinte ao
-//     corte do mês anterior até o dia do corte (padrão 26 a 25).
-//   - Fornecedores (migração 21): grupo principal e secundários. O principal é "todos menos os
-//     secundários" (padrão) ou "só estes" (lista); venda de fornecedor fora das listas vai para
-//     "Outros fornecedores". Cada secundário (hoje: Farelo 6610) tem % por regime e pode ter % próprio
-//     por pessoa (exceção). Sem a tabela de fornecedores, o Farelo vem dos Parâmetros (como antes).
-//   - Comissão = principal × % principal do cadastro + cada secundário × % dele + Outros × % de Outros.
-//     Nunca 0% em silêncio: falta de % vira alerta na linha.
-//   - Premiações: lançadas à mão, para CLT e PJ.
-//   - Contrato de Resultado (só PJ): mês anterior fechado (01 ao último dia). Paga se
-//     faturamento ≥ 100% da meta E positivação ≥ 80% da meta; 1,0% do realizado até 105%,
-//     1,2% acima de 105%. Metas do mês (aba Contrato; sem elas, as do cadastro);
-//     realizado do Qlik, ou informado à mão com motivo.
-//   - Cada pessoa tem um nome só no Qlik (Vendedor B2B); nomes novos aparecem para completar o cadastro.
-//   - Acordo mínimo (só CLT, dentro da vigência): paga o maior entre a soma e o acordo.
-//   - Ajustes (motivo obrigatório) entram depois do piso.
-//   - Parcelas podem ser negativas (devolução maior que a venda); o valor a pagar nunca
-//     fica abaixo de zero e nada passa para o mês seguinte.
-//   - Cada parcela é arredondada a centavos; os totais são a soma das parcelas arredondadas.
-//   - Não existe mais bônus por cliente novo.
-// ============================================================
+// Regras puras do cálculo das comissões (sem navegador e sem banco). Testes: tests/comissoes.test.mjs.
+// - Base: receita menos devolução no Qlik, do dia seguinte ao corte do mês anterior até o corte (26 a 25).
+// - Comissão = principal × % principal + cada secundário × % dele + Outros × % de Outros.
+//   O principal é "todos menos os secundários" ou "só estes" (lista; o resto vai para Outros).
+//   Falta de % vira alerta na linha, nunca 0% em silêncio.
+// - Contrato de Resultado (só PJ): mês anterior de calendário; paga se faturamento e positivação
+//   atingem os gatilhos dos Parâmetros. Realizado do Qlik ou informado à mão com motivo.
+// - Acordo mínimo (só CLT, dentro da vigência): paga o maior entre a soma e o acordo.
+//   Premiações somam antes do piso; ajustes, depois.
+// - Cada parcela é arredondada a centavos; totais somam as parcelas. O valor a pagar nunca fica negativo.
 
 export const REGIMES = Object.freeze(['CLT', 'TELEVENDAS', 'PJ']);
 export const ROTULO_REGIME = Object.freeze({ CLT: 'CLT', TELEVENDAS: 'CLT · Televendas', PJ: 'PJ' });
 export const ehPJ = c => c?.regime === 'PJ';
 
-// Parâmetros de fábrica (iguais à linha padrão da migração 15).
+// Parâmetros de fábrica (iguais à linha padrão do banco).
 export const PARAMETROS_PADRAO = Object.freeze({
   cod_farelo: '6610',
   dia_corte: 25,
@@ -157,7 +141,7 @@ export function acordoVigente(c, mes) {
 const pctOuNulo = v => (v === null || v === undefined || v === '' ? null : Number(v));
 export const ROTULO_REGIME_CURTO = Object.freeze({ CLT: 'CLT', TELEVENDAS: 'Televendas', PJ: 'PJ' });
 
-// O Farelo de antes da migração 21: código e % dos Parâmetros. Vale quando não há tabela de fornecedores.
+// Sem a tabela de fornecedores (migração 21): código e % do Farelo vêm dos Parâmetros.
 export function fornecedoresLegado(p = PARAMETROS_PADRAO) {
   return [{ id: 'farelo', codigo: String(p.cod_farelo ?? PARAMETROS_PADRAO.cod_farelo), nome: 'Farelo', grupo: 'secundario',
     pct_clt: Number(p.pct_clt_farelo), pct_televendas: Number(p.pct_televendas_farelo), pct_pj: Number(p.pct_pj_farelo), vale_de: '2000-01', ativo: true }];
@@ -223,7 +207,7 @@ export function pctSecundario(c, sec, excecoes = []) {
   return p == null ? null : Number(p);
 }
 
-// Exceções de antes da 21: o pct_farelo de cada pessoa vale para o Farelo.
+// Sem a tabela de exceções (migração 21): o pct_farelo de cada pessoa vale para o Farelo.
 export const excecoesLegado = (comissionados, codFarelo = PARAMETROS_PADRAO.cod_farelo) => comissionados
   .filter(c => c.pct_farelo != null && c.pct_farelo !== '')
   .map(c => ({ comissionado_id: c.id, codigo: String(codFarelo), pct: Number(c.pct_farelo) }));
@@ -377,7 +361,7 @@ export function calcularLinha(c, { venda = null, realizado = null, mesPj = null,
   const comOutrosC = aplicar(reais(outrosC), pctOutros ?? 0);
   const comSecC = secundarios.reduce((s, x) => s + x.comC, 0);
   const comissaoC = comPrincipalC + comSecC + comOutrosC;
-  // Farelo: os campos antigos (Excel, recibo e Histórico ainda os leem) são a soma do secundário Farelo.
+  // venda_farelo e comissao_farelo: soma do secundário Farelo (Excel, recibo e Histórico leem estes campos).
   const farelo = secundarios.find(x => x.codigo === regras.codFarelo);
 
   const premC = premiacoes.reduce((s, x) => s + centavos(x.valor), 0);
@@ -421,7 +405,7 @@ export function calcularLinha(c, { venda = null, realizado = null, mesPj = null,
   };
 }
 
-// Secundários de uma linha, inclusive das cópias de meses fechados antes da 3.6 (só com o Farelo).
+// Secundários de uma linha, inclusive de cópias de fechamento que só têm o Farelo.
 export function secundariosDaLinha(l) {
   if (Array.isArray(l.secundarios)) return l.secundarios;
   return l.venda_farelo || l.comissao_farelo
@@ -502,7 +486,7 @@ export function errosComissionado(d, outros = []) {
   if (nome.length < 2 || nome.length > 80) e.nome = 'Informe o nome (2 a 80 letras).';
   if (!REGIMES.includes(d.regime)) e.regime = 'Escolha o regime.';
   for (const [k, rot] of [['pct_principal', '% principal'], ['pct_farelo', '% Farelo']]) {
-    if (k === 'pct_farelo' && !(k in d)) continue;   // obsoleto desde a 21: o % do Farelo é por secundário
+    if (k === 'pct_farelo' && !(k in d)) continue;   // legado: o % do Farelo é por secundário
     const v = Number(d[k]);
     if (d[k] === '' || d[k] == null || !Number.isFinite(v) || v < 0 || v > 20) e[k] = `${rot}: de 0 a 20.`;
   }

@@ -124,7 +124,7 @@ export async function gerarAdp(linhas, { mes, vencimento, emitidoEm = hojeCivil(
   const t = textosAdp();
   const P = await abrirPdf(nomeArquivoAdp(mes).replace(/\.pdf$/, ''));
   const { B, C } = P;
-  // A4 deitada. Aqui "R$" pode quebrar a linha longe do número, como sempre saiu.
+  // A4 deitada. Aqui "R$" pode quebrar a linha longe do número, como no modelo da ADP.
   const F = P.fluxo({ tamanho: A4_DEITADA, x: 13 * MM, topo: 14 * MM, base: 11 * MM, grudarReais: false });
   const total = totalAdp(linhas);
 

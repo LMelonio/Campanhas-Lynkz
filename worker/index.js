@@ -175,7 +175,7 @@ export async function tratarCompras(request, env, { conectar = conectarQlik } = 
 
 // ---------- comissões ----------
 // Pedido: { apuracao_inicio, apuracao_fim, contrato_inicio, contrato_fim } ou { apuracao_inicio, apuracao_fim, base: true }.
-// cod_farelo (versão antiga do app) é aceito e ignorado: a resposta vem por fornecedor (formato 2).
+// cod_farelo é aceito e ignorado: a resposta vem por fornecedor (formato 2).
 // O app calcula os períodos (26 a 25 e o mês anterior fechado); aqui só conferimos o formato.
 const MAX_DIAS_COMISSAO = 62;
 function periodoSeguro(inicio, fim, rotulo) {

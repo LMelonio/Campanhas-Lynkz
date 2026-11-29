@@ -1,6 +1,4 @@
-/* ============================================================
-   TELAS — o que é específico de cada tela.
-   ============================================================ */
+/* O que é específico de cada tela. */
 
 /* ---------- acesso ---------- */
 .acesso { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: var(--e-6) var(--e-4); }
@@ -452,7 +450,7 @@ a.det-empresa:hover { text-decoration-color: currentColor; }
 }
 .cm-parametros .painel-corpo > .campo-dica { margin-bottom: var(--e-3); }
 
-/* Apuração (v3.5): total do grupo no título; cartão por pessoa até 600 px, com o total fixo no topo. */
+/* Apuração: total do grupo no título; cartão por pessoa até 600 px, com o total fixo no topo. */
 .cm-grupo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e-1) var(--e-3); }
 .cm-grupo-total { font-size: var(--t-16); font-weight: 700; }
 .cm-pendencias { margin: var(--e-1) 0 0; font-size: var(--t-14); font-weight: 600; }
@@ -496,12 +494,12 @@ a.det-empresa:hover { text-decoration-color: currentColor; }
   .cm-consulta .campo > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 
-/* Fornecedores (v3.6): linha de cada secundário no cadastro da pessoa. */
+/* Fornecedores: linha de cada secundário no cadastro da pessoa. */
 .cm-sec-linha + .cm-sec-linha { border-top: 1px solid var(--line); padding-top: var(--e-3); }
 .cm-sec-padrao { margin: 0 0 var(--e-1); font-size: var(--t-14); }
 #cp-principal .pessoas { margin-bottom: var(--e-3); }
 
-/* Apuração (v3.6): busca sozinha, "Não comissionam" discreto e o valor a pagar ao lado do nome. */
+/* Apuração: busca sozinha, "Não comissionam" discreto e o valor a pagar ao lado do nome. */
 .cm-erro-qlik { flex-wrap: wrap; align-items: center; }
 .cm-erro-qlik .btn { margin-left: auto; }
 .cm-buscando .destaque-rotulo { margin: 0; }
@@ -518,12 +516,12 @@ a.det-empresa:hover { text-decoration-color: currentColor; }
 .cm-pagar-nome { display: none; }
 @media (min-width: 601px) and (max-width: 1024px) { .cm-pagar-nome { display: inline; margin-left: var(--e-2); font-weight: 700; } }
 
-/* Cadastro (v3.6): o que falta no PJ como selo. */
+/* Cadastro: o que falta no PJ como selo. */
 .selo-falta { background: var(--amber-soft); color: var(--amber); }
 
-/* Abas (v3.6): enquanto há mais abas à direita, a borda direita esmaece (máscara: só a transparência conta). */
+/* Abas: enquanto há mais abas à direita, a borda direita esmaece (máscara: só a transparência conta). */
 .cm-abas.cm-abas-mais { -webkit-mask-image: linear-gradient(to right, var(--ink) calc(100% - 40px), transparent); mask-image: linear-gradient(to right, var(--ink) calc(100% - 40px), transparent); }
 
-/* Consulta antiga num mês em andamento (v3.6): o aviso fica à vista também no celular. */
+/* Consulta antiga num mês em andamento: o aviso fica à vista também no celular. */
 .cm-consulta-antiga { color: var(--amber); }
 @media (max-width: 600px) { .cm-destaque .destaque-sub.cm-com-aviso { display: block; grid-column: 1 / -1; margin: var(--e-1) 0 0; } }

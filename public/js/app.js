@@ -423,7 +423,7 @@ let dadosLigados = false;
 
 async function iniciarDados() {
   if (!emManutencao) pintar($('#conteudo'), carregando(4));
-  // Conferência do banco e carga dos dados ao mesmo tempo (antes era uma depois da outra).
+  // Conferência do banco e carga dos dados ao mesmo tempo.
   const carga = carregarDados({ mostrar: false });
   const saude = await conferirBanco();
   if (!saude.ok && saude.falta.length) { await carga; mostrarManutencao(saude.falta); return; }

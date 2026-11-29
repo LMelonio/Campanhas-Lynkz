@@ -19,7 +19,7 @@ let s = null;   // { el, ctx, params, desligar[] }
 // ---------- lista ----------
 function desenharLista() {
   const { el, ctx } = s;
-  // Conta campanhas por empresa uma vez só (antes era uma varredura por empresa).
+  // Conta as campanhas de todas as empresas numa passada só.
   const nCamp = new Map();
   for (const c of ctx.campanhas.todas()) if (c.empresa_id != null) nCamp.set(String(c.empresa_id), (nCamp.get(String(c.empresa_id)) || 0) + 1);
   const lista = ctx.cadastros.empresas({ inativas: filtros.inativas }).filter(e => !filtros.busca

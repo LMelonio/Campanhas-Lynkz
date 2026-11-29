@@ -93,7 +93,7 @@ const itemIgnorado = n => html`<li class="usuario">
   </li>`;
 
 // "2,5% no principal" e, quando a pessoa tem % próprio em algum secundário, "Farelo 1,5% (só desta pessoa)".
-// Sem a tabela de fornecedores (migração 21), o pct_farelo do cadastro, como antes.
+// Sem a tabela de fornecedores (migração 21), vale o pct_farelo do cadastro.
 function textoPcts(c) {
   if (!comissoes.temFornecedores()) return `${pctTxt(c.pct_principal)} e ${pctTxt(c.pct_farelo)} no Farelo`;
   const proprios = secundariosAtivos().map(f => ({ f, pct: excecaoDe(c, f) })).filter(x => x.pct != null);
@@ -234,7 +234,7 @@ export async function editar(c, nomeDoQlik = null, { regime = 'CLT' } = {}) {
       for (const x of proprios) if (x.pct != null && !(x.pct >= 0 && x.pct <= 20)) errosTela[`dc-sec-${x.f.id}`] = 'De 0 a 20.';
       if (Object.keys(errosTela).length) { aplicarErros(d, errosTela); return false; }
       if (comTabela) {
-        // pct_farelo (obsoleto) acompanha o % efetivo do Farelo, para o rollback da 21.
+        // pct_farelo (legado) acompanha o % efetivo do Farelo, para o rollback da 21.
         const farelo = proprios.find(x => x.f.codigo === comissoes.parametros().cod_farelo);
         dados.pct_farelo = farelo ? (farelo.pct ?? padraoDe(farelo.f, dados.regime) ?? 0) : (c?.pct_farelo ?? pctPadraoObj(dados.regime).pct_farelo);
       }
